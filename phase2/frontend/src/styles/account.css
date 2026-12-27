@@ -1,0 +1,15 @@
+﻿.panel{background:white;border:1px solid #eaded4;padding:clamp(18px,3vw,32px);border-radius:18px;margin-bottom:18px;overflow-wrap:anywhere;box-shadow:0 8px 24px #37221108;text-align:left}
+.account{max-width:440px;margin:24px auto}
+.account h1{font-size:32px}
+.fields{display:grid;gap:18px;margin-top:24px}
+.fields label{font-weight:600;font-size:14px}
+.fields input{display:block;width:100%;padding:13px;border:1px solid #cfcbc7;border-radius:8px;margin-top:7px;font-weight:400}
+.switch,.logout{background:none;border:none;color:inherit;padding:0}
+.switch{display:block;margin:22px 0;color:#aa371b;font-weight:600}
+.dashboard{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);align-items:start;gap:24px;text-align:left}
+.timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));list-style:none;padding:0;gap:6px;font-size:13px;line-height:1.6}
+.timeline li{border-top:4px solid #eee;padding:10px 0;color:#777}
+.timeline .done{border-color:#e75b36;color:#222}
+[role=alert]{color:#a12913}
+button:disabled{opacity:.55;cursor:wait}
+@media(max-width:800px){.dashboard{grid-template-columns:1fr}.dashboard aside{grid-row:1}}

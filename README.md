@@ -1,3 +1,11 @@
+# Urban Bites | CSCI426
+
+**Phase 2** | [Application and setup](phase2/) | [PDF report](phase2/docs/CSCI426_Urban_Bites_Phase2.pdf) | [Screenshots](phase2/docs/screenshots/)
+
+Open **phase2/** for the React frontend, Node.js API and XAMPP database schema. The original frontend remains at the repository root for Phase 1.
+
+---
+
 # Urban Bites - Restaurant Ordering System
 CSCI426: Advanced Web Programming - Project Phase 1
 
