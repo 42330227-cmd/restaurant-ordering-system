@@ -70,6 +70,7 @@ app.get('/health',route(async(req,res)=>{
 }));
 app.use(express.json(),require('cookie-parser')());
 const digest = token => crypto.createHash('sha256').update(token).digest('hex');
+require('./welcomeWorker')(app,query,env.WELCOME_QUEUE_KEY,route);
 app.use('/api', route(async(req,res,next)=>{
   res.set('Cache-Control','no-store');
   if(req.method!=='GET') check(req.is('application/json'),'JSON required',415);

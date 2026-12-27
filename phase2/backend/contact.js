@@ -3,7 +3,7 @@
 module.exports = function contact(query, env) {
   const destination = env.CONTACT_TO;
   const mailer = require('./mailTransport')(env);
-  const welcome = require('./welcome').welcomeQueue(query,mailer,env.SMTP_USER);
+  const welcome = require('./welcome').welcomeQueue(query,env.WELCOME_QUEUE_KEY ? null : mailer,env.SMTP_USER);
 
   // Reserve each pending row before sending. Expired reservations recover after a restart.
   let running = false;
