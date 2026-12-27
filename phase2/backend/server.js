@@ -8,9 +8,15 @@ const {rateLimit} = require('express-rate-limit');
 const app = express();
 const env = process.env;
 const google = new OAuth2Client();
-const config = {host:env.DB_HOST || '127.0.0.1', port:Number(env.DB_PORT || 3306),
-  user:env.DB_USER || 'root', password:env.DB_PASSWORD || '', timezone:'Z'};
-const database = env.DB_NAME || 'urban_bites';
+const production = env.NODE_ENV === 'production';
+const config = {
+  host:env.MYSQLHOST || env.DB_HOST || '127.0.0.1',
+  port:Number(env.MYSQLPORT || env.DB_PORT || 3306),
+  user:env.MYSQLUSER || env.DB_USER || 'root',
+  password:env.MYSQLPASSWORD || env.DB_PASSWORD || '',
+  timezone:'Z'
+};
+const database = env.MYSQLDATABASE || env.DB_NAME || 'urban_bites';
 const db = mysql.createPool({...config,database});
 const query = async (sql,args=[]) => (await db.execute(sql,args))[0];
 const contact = require('./contact')(query,env);
@@ -22,9 +28,11 @@ const adminEmail = clean(env.ADMIN_EMAIL).toLowerCase();
 
 async function setup(){
   if(!/^\w+$/.test(database)) throw Error('Invalid database name');
-  const connection = await mysql.createConnection(config);
-  try { await connection.query('CREATE DATABASE IF NOT EXISTS '+mysql.escapeId(database)+' CHARACTER SET utf8mb4'); }
-  finally { await connection.end(); }
+  if(!production && !env.MYSQLDATABASE){
+    const connection = await mysql.createConnection(config);
+    try { await connection.query('CREATE DATABASE IF NOT EXISTS '+mysql.escapeId(database)+' CHARACTER SET utf8mb4'); }
+    finally { await connection.end(); }
+  }
   await query(`CREATE TABLE IF NOT EXISTS users(
     id INT AUTO_INCREMENT PRIMARY KEY,email VARCHAR(254) UNIQUE NOT NULL,
     password_hash VARCHAR(100), google_id VARCHAR(255) UNIQUE, role VARCHAR(12) DEFAULT 'customer')`);
@@ -55,6 +63,11 @@ const route = fn => (req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next
 function check(condition,message,status=400){
   if(!condition) throw Object.assign(Error(message),{publicStatus:status});
 }
+if (env.RAILWAY_ENVIRONMENT_ID) app.set('trust proxy', 1);
+app.get('/health',route(async(req,res)=>{
+  await query('SELECT 1');
+  res.json({ok:true});
+}));
 app.use(express.json(),require('cookie-parser')());
 const digest = token => crypto.createHash('sha256').update(token).digest('hex');
 app.use('/api', route(async(req,res,next)=>{
@@ -69,7 +82,7 @@ async function login(req,res,user){
   const token=crypto.randomBytes(32).toString('hex');
   await query('DELETE FROM sessions WHERE expires<=UTC_TIMESTAMP() OR token=?',[req.token]);
   await query('INSERT INTO sessions VALUES (?,?,UTC_TIMESTAMP()+INTERVAL 1 DAY)',[digest(token),user.id]);
-  res.cookie('session',token,{httpOnly:true,sameSite:'lax',secure:env.NODE_ENV==='production',maxAge:86400000});
+  res.cookie('session',token,{httpOnly:true,sameSite:'lax',secure:production,maxAge:86400000});
   res.json({email:user.email,role:user.role,id:user.id});
 }
 app.post('/api/auth/:mode',rateLimit({windowMs:600000,limit:40}),route(async(req,res)=>{
@@ -159,4 +172,7 @@ app.use((err,req,res,next)=>{
   if(!err.publicStatus) console.error(err.code || err.message);
   res.status(err.publicStatus||500).json({error:err.publicStatus?err.message:'Request failed. Try again.'});
 });
-setup().then(()=>app.listen(5000,'127.0.0.1',()=>console.log('API listening on 5000'))).catch(err=>{console.error(err.message);process.exit(1);});
+const port = Number(env.PORT || 5000);
+const host = production || env.RAILWAY_ENVIRONMENT_ID ? '0.0.0.0' : '127.0.0.1';
+setup().then(()=>app.listen(port,host,()=>console.log('API listening on '+port)))
+  .catch(err=>{console.error(err.code || err.message);process.exit(1);});

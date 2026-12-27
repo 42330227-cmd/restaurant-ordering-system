@@ -1,16 +1,8 @@
-﻿const nodemailer = require('nodemailer');
-const {rateLimit} = require('express-rate-limit');
-const destination = process.env.CONTACT_TO;
+﻿const {rateLimit} = require('express-rate-limit');
 
 module.exports = function contact(query, env) {
-  const port = Number(env.SMTP_PORT || 465);
-  const mailer = env.SMTP_USER && env.SMTP_PASS && nodemailer.createTransport({
-    host: env.SMTP_HOST || 'smtp.gmail.com',
-    port, secure: port === 465, requireTLS: true,
-    auth: {user: env.SMTP_USER, pass: env.SMTP_PASS},
-    connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000
-  });
-
+  const destination = env.CONTACT_TO;
+  const mailer = require('./mailTransport')(env);
   const welcome = require('./welcome').welcomeQueue(query,mailer,env.SMTP_USER);
 
   // Reserve each pending row before sending. Expired reservations recover after a restart.

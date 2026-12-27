@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
+import previewFoods from '../data/foods';
 import {api} from '../api';
 function Menu({ addToCart }) {
   const [category, setCategory] = useState('All'); // Selected food category
   const [search, setSearch] = useState(''); // Search text
   const [foods,setFoods]=useState([]);
   const [message,setMessage]=useState('Loading menu?');
-  React.useEffect(()=>{api('foods').then(rows=>{setFoods(rows);setMessage('');}).catch(e=>setMessage(e.message));},[]);
+  React.useEffect(()=>{
+    if(process.env.REACT_APP_MENU_ONLY === 'true'){
+      setFoods(previewFoods);
+      setMessage('');
+      return;
+    }
+    api('foods').then(rows=>{setFoods(rows);setMessage('');}).catch(e=>setMessage(e.message));},[]);
   const categories=['All',...new Set(foods.map(f=>f.category))];
   // filter() shows only matching foods; map() displays food cards.
   const visibleFoods = foods.filter(food =>
